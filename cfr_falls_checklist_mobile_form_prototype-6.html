@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CFR Falls Checklist – Mobile Prototype (Full Form • Sticky Banners)</title>
+  <style>
+    :root{ --brand:#0a7a4b; --danger:#c62828; --bg:#f7f7f8; --card:#ffffff; --text:#222; --muted:#6b7280; --section:#0a7a4b22; }
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,sans-serif}
+    input,select,textarea{font-size:16px}
+    .container{max-width:860px;margin:0 auto;padding:12px 14px 120px}
+    header{position:sticky;top:0;z-index:10;background:var(--card);box-shadow:0 2px 10px rgba(0,0,0,.06);padding:10px 12px;border-bottom:3px solid var(--brand)}
+    h1{font-size:20px;margin:6px 0}
+    .sub{color:var(--muted);font-size:12px}
+    .card{background:var(--card);border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.05);padding:14px;margin:20px 0;border-top:6px solid var(--brand)}
+    .card h3{margin-top:0;font-size:18px;color:var(--brand);border-bottom:2px solid var(--section);padding-bottom:4px}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .row>label{flex:1 1 260px}
+    label{display:block;font-size:14px;margin:6px 0 4px}
+    input,textarea,select{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #e5e7eb;border-radius:10px;background:#fff}
+    textarea{min-height:90px}
+    .q{padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff;margin:8px 0}
+    .q > .title{display:block;font-weight:600;margin-bottom:8px}
+
+    /* Radio Yes/No pill group */
+    .yn{display:flex;gap:8px}
+    .yn input[type=radio]{display:none}
+    .yn label.choice{flex:1 1 100px; text-align:center; padding:12px 14px; border-radius:10px; border:1px solid #e5e7eb; background:#f9fafb; cursor:pointer; user-select:none}
+    .yn input[type=radio]:focus + label.choice{outline:2px solid #c7d2fe; outline-offset:2px}
+
+    /* Default risk: Yes = RED, No = GREEN */
+    .yn input[type=radio][value="yes"]:checked + label.choice{border-color:var(--danger); background:#fff5f5}
+    .yn input[type=radio][value="no"]:checked + label.choice{border-color:#86efac; background:#f0fdf4}
+
+    /* Inverted risk (No = RED, Yes = GREEN) for Q2, 5a, 7a, 8c */
+    .q.invert .yn input[type=radio][value="yes"]:checked + label.choice{border-color:#86efac; background:#f0fdf4}
+    .q.invert .yn input[type=radio][value="no"]:checked + label.choice{border-color:var(--danger); background:#fff5f5}
+
+    .banner{padding:10px 12px;border-radius:12px;margin:8px 0;font-size:14px}
+    .banner.stop{background:#fee2e2;color:#7f1d1d;border:1px solid #fecaca}
+    .banner.safe{background:#dcfce7;color:#14532d;border:1px solid #bbf7d0}
+    .hidden{display:none !important}
+
+    .cta{position:sticky;bottom:0;left:0;right:0;display:flex;gap:10px;justify-content:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to top, rgba(247,247,248,.95), rgba(247,247,248,0.6));backdrop-filter:saturate(120%) blur(6px);border-top:1px solid #e5e7eb}
+    .cta .btn{flex:1 1 33%;border:none;border-radius:999px;padding:14px 18px;font-weight:700}
+    .primary{background:var(--brand);color:#fff}
+    .muted{background:#e5e7eb;color:#111827}
+
+    @media (max-width:560px){.row>label{flex-basis:100%}.cta .btn{flex-basis:100%}h1{font-size:18px}}
+    pre{white-space:pre-wrap}
+
+    /* Sticky decision card just below the header */
+    #statusCard{position:sticky; top:calc(60px + env(safe-area-inset-top)); z-index:11; box-shadow:0 8px 20px rgba(0,0,0,.06); background:var(--card)}
+    #statusCard .banner{min-height:42px; display:block}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>CFR FALLS Checklist – Mobile Prototype</h1>
+    <div class="sub">Prototype for workflow testing. Not for clinical use.</div>
+  </header>
+  <div class="container">
+    <form id="fallsForm">
+
+      <!-- Responder Details -->
+      <div class="card">
+        <h3>Responder Details</h3>
+        <div class="row">
+          <label>Date<input name="date" type="date" required /></label>
+          <label>Time<input name="time" type="time" required /></label>
+        </div>
+        <div class="row">
+          <label>Responder Name<input name="responder_name" type="text" required /></label>
+          <label>CAD ID<input name="cad_id" type="text" /></label>
+        </div>
+      </div>
+
+      <!-- Sections 1–8: Clinical Red Flags -->
+      <div class="card">
+        <h3>Sections 1–8: Clinical Red Flags <span class="sub">(Any RED = STOP)</span></h3>
+        <div class="section" id="sectionChecks">
+          <div class="q"><span class="title">1. DANGER: Immediate danger to you or the patient?</span>
+            <div class="yn">
+              <input id="danger_y" type="radio" name="danger" value="yes"><label for="danger_y" class="choice">Yes</label>
+              <input id="danger_n" type="radio" name="danger" value="no"><label for="danger_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q invert"><span class="title">2. RESPONSE: Is the patient fully alert? (NO = red)</span>
+            <div class="yn">
+              <input id="alert_y" type="radio" name="alert" value="yes"><label for="alert_y" class="choice">Yes</label>
+              <input id="alert_n" type="radio" name="alert" value="no"><label for="alert_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">3. CATASTROPHIC BLEEDING: Life-threatening bleeding?</span>
+            <div class="yn">
+              <input id="cat_bleed_y" type="radio" name="cat_bleed" value="yes"><label for="cat_bleed_y" class="choice">Yes</label>
+              <input id="cat_bleed_n" type="radio" name="cat_bleed" value="no"><label for="cat_bleed_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">4a. AIRWAY compromise? (swelling to lips/face, swollen tongue, bleeding/deformity)</span>
+            <div class="yn">
+              <input id="airway_y" type="radio" name="airway" value="yes"><label for="airway_y" class="choice">Yes</label>
+              <input id="airway_n" type="radio" name="airway" value="no"><label for="airway_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">4b. C-spine symptoms (neck pain, pins/needles, numbness)?</span>
+            <div class="yn">
+              <input id="cspine_y" type="radio" name="cspine" value="yes"><label for="cspine_y" class="choice">Yes</label>
+              <input id="cspine_n" type="radio" name="cspine" value="no"><label for="cspine_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q invert"><span class="title">5a. BREATHING: Able to speak in full sentences? (NO = red)</span>
+            <div class="yn">
+              <input id="full_sentences_y" type="radio" name="full_sentences" value="yes"><label for="full_sentences_y" class="choice">Yes</label>
+              <input id="full_sentences_n" type="radio" name="full_sentences" value="no"><label for="full_sentences_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">5b. Blue lips (cyanosis)?</span>
+            <div class="yn">
+              <input id="cyanosis_y" type="radio" name="cyanosis" value="yes"><label for="cyanosis_y" class="choice">Yes</label>
+              <input id="cyanosis_n" type="radio" name="cyanosis" value="no"><label for="cyanosis_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">5c. Noisy breathing (e.g., audible wheeze)?</span>
+            <div class="yn">
+              <input id="noisy_breath_y" type="radio" name="noisy_breath" value="yes"><label for="noisy_breath_y" class="choice">Yes</label>
+              <input id="noisy_breath_n" type="radio" name="noisy_breath" value="no"><label for="noisy_breath_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">5d. SOB / breathing not normal for them?</span>
+            <div class="yn">
+              <input id="sob_y" type="radio" name="sob" value="yes"><label for="sob_y" class="choice">Yes</label>
+              <input id="sob_n" type="radio" name="sob" value="no"><label for="sob_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">6a. CIRCULATION: Chest pain or palpitations now or immediately prior?</span>
+            <div class="yn">
+              <input id="chest_pain_y" type="radio" name="chest_pain" value="yes"><label for="chest_pain_y" class="choice">Yes</label>
+              <input id="chest_pain_n" type="radio" name="chest_pain" value="no"><label for="chest_pain_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">6b. Cold hands with warm/cold core / abnormal skin colour?</span>
+            <div class="yn">
+              <input id="perfusion_y" type="radio" name="perfusion" value="yes"><label for="perfusion_y" class="choice">Yes</label>
+              <input id="perfusion_n" type="radio" name="perfusion" value="no"><label for="perfusion_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">6c. Felt dizzy prior to or after the fall?</span>
+            <div class="yn">
+              <input id="dizzy_y" type="radio" name="dizzy" value="yes"><label for="dizzy_y" class="choice">Yes</label>
+              <input id="dizzy_n" type="radio" name="dizzy" value="no"><label for="dizzy_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q invert"><span class="title">7a. DISABILITY: Does the patient remember falling? (NO = red)</span>
+            <div class="yn">
+              <input id="remember_y" type="radio" name="remember" value="yes"><label for="remember_y" class="choice">Yes</label>
+              <input id="remember_n" type="radio" name="remember" value="no"><label for="remember_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">7b. Evidence/suspicion of loss of consciousness?</span>
+            <div class="yn">
+              <input id="loc_y" type="radio" name="loc" value="yes"><label for="loc_y" class="choice">Yes</label>
+              <input id="loc_n" type="radio" name="loc" value="no"><label for="loc_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">7c. Evidence/suspicion of new confusion?</span>
+            <div class="yn">
+              <input id="confusion_y" type="radio" name="confusion" value="yes"><label for="confusion_y" class="choice">Yes</label>
+              <input id="confusion_n" type="radio" name="confusion" value="no"><label for="confusion_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">7d. FAST stroke signs (Face/Arm/Speech)?</span>
+            <div class="yn">
+              <input id="fast_y" type="radio" name="fast" value="yes"><label for="fast_y" class="choice">Yes</label>
+              <input id="fast_n" type="radio" name="fast" value="no"><label for="fast_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">7e. Any sign of head injury (incl. face)?</span>
+            <div class="yn">
+              <input id="head_injury_y" type="radio" name="head_injury" value="yes"><label for="head_injury_y" class="choice">Yes</label>
+              <input id="head_injury_n" type="radio" name="head_injury" value="no"><label for="head_injury_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">8a. EXPOSE: Wounds requiring prolonged direct pressure?</span>
+            <div class="yn">
+              <input id="prolonged_pressure_y" type="radio" name="prolonged_pressure" value="yes"><label for="prolonged_pressure_y" class="choice">Yes</label>
+              <input id="prolonged_pressure_n" type="radio" name="prolonged_pressure" value="no"><label for="prolonged_pressure_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">8b. Pain/deformity to limbs with bruising/swelling (esp. elbows/knees)?</span>
+            <div class="yn">
+              <input id="limb_pain_y" type="radio" name="limb_pain" value="yes"><label for="limb_pain_y" class="choice">Yes</label>
+              <input id="limb_pain_n" type="radio" name="limb_pain" value="no"><label for="limb_pain_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q invert"><span class="title">8c. Able to move limbs without pain or discomfort? (NO = red)</span>
+            <div class="yn">
+              <input id="move_limbs_y" type="radio" name="move_limbs" value="yes"><label for="move_limbs_y" class="choice">Yes</label>
+              <input id="move_limbs_n" type="radio" name="move_limbs" value="no"><label for="move_limbs_n" class="choice">No</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Observations / NEWS2 (auto) -->
+      <div class="card">
+        <h3>Observations / NEWS2 (auto)</h3>
+        <div class="row">
+          <label>Respiratory Rate (/min)<input name="rr" type="number" inputmode="numeric" min="0" /></label>
+          <label>SpO₂ (%)<input name="spo2" type="number" inputmode="numeric" min="0" max="100" /></label>
+        </div>
+        <div class="row">
+          <label>Supplemental O₂?
+            <select name="supp_o2"><option value="no" selected>No</option><option value="yes">Yes</option></select>
+          </label>
+          <label>SpO₂ Scale
+            <select name="spo2_scale"><option value="1" selected>Scale 1 (most pts)</option><option value="2">Scale 2 (e.g., COPD)</option></select>
+          </label>
+        </div>
+        <div class="row">
+          <label>Systolic BP (mmHg)<input name="sbp" type="number" inputmode="numeric" min="0" /></label>
+          <label>Pulse (/min)<input name="pulse" type="number" inputmode="numeric" min="0" /></label>
+        </div>
+        <div class="row">
+          <label>Temperature (°C)<input name="temp" type="number" inputmode="decimal" step="0.1" /></label>
+          <label>Consciousness (AVPU/C)
+            <select name="consciousness"><option value="A" selected>A – Alert</option><option value="V">V – Voice</option><option value="P">P – Pain</option><option value="U">U – Unresponsive</option><option value="C">C – New confusion</option></select>
+          </label>
+        </div>
+        <div class="row">
+          <label>NEWS2 Total (auto)<input name="news2" type="text" readonly /></label>
+          <label>Any parameter scored 3?<input name="news2_any3" type="text" readonly /></label>
+        </div>
+        <div id="newsBreakdown" class="sub"></div>
+      </div>
+
+      <!-- History / Risks (SPOC & Lifting) -->
+      <div class="card">
+        <h3>History / Risks (SPOC & Lifting)</h3>
+        <div class="section" id="historyChecks">
+          <div class="q"><span class="title">Was the fall mechanical (trip/slip/not collapse)?</span>
+            <div class="yn">
+              <input id="mechanical_y" type="radio" name="mechanical" value="yes"><label for="mechanical_y" class="choice">Yes</label>
+              <input id="mechanical_n" type="radio" name="mechanical" value="no"><label for="mechanical_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">Can you ascertain a reason for falling?</span>
+            <div class="yn">
+              <input id="reason_known_y" type="radio" name="reason_known" value="yes"><label for="reason_known_y" class="choice">Yes</label>
+              <input id="reason_known_n" type="radio" name="reason_known" value="no"><label for="reason_known_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">Does the patient live alone?</span>
+            <div class="yn">
+              <input id="lives_alone_y" type="radio" name="lives_alone" value="yes"><label for="lives_alone_y" class="choice">Yes</label>
+              <input id="lives_alone_n" type="radio" name="lives_alone" value="no"><label for="lives_alone_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">Do we know when the patient last fell? (date recorded separately)</span>
+            <div class="yn">
+              <input id="last_fall_known_y" type="radio" name="last_fall_known" value="yes"><label for="last_fall_known_y" class="choice">Yes</label>
+              <input id="last_fall_known_n" type="radio" name="last_fall_known" value="no"><label for="last_fall_known_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">History of chest pain within last 2 weeks?</span>
+            <div class="yn">
+              <input id="recent_chest_pain_y" type="radio" name="recent_chest_pain" value="yes"><label for="recent_chest_pain_y" class="choice">Yes</label>
+              <input id="recent_chest_pain_n" type="radio" name="recent_chest_pain" value="no"><label for="recent_chest_pain_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">Two or more falls (incl. this one) in last 6 months?</span>
+            <div class="yn">
+              <input id="two_plus_falls_y" type="radio" name="two_plus_falls" value="yes"><label for="two_plus_falls_y" class="choice">Yes</label>
+              <input id="two_plus_falls_n" type="radio" name="two_plus_falls" value="no"><label for="two_plus_falls_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">Takes 4 or more medications daily?</span>
+            <div class="yn">
+              <input id="polypharm_y" type="radio" name="polypharm" value="yes"><label for="polypharm_y" class="choice">Yes</label>
+              <input id="polypharm_n" type="radio" name="polypharm" value="no"><label for="polypharm_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q invert"><span class="title">AMT overall result</span>
+            <div class="yn">
+              <input id="amt_pass" type="radio" name="amt_result" value="pass"><label for="amt_pass" class="choice">Pass</label>
+              <input id="amt_fail" type="radio" name="amt_result" value="fail"><label for="amt_fail" class="choice">Fail</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">Mobility or balance issues?</span>
+            <div class="yn">
+              <input id="mobility_issues_y" type="radio" name="mobility_issues" value="yes"><label for="mobility_issues_y" class="choice">Yes</label>
+              <input id="mobility_issues_n" type="radio" name="mobility_issues" value="no"><label for="mobility_issues_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">Recent history of fracture?</span>
+            <div class="yn">
+              <input id="recent_fracture_y" type="radio" name="recent_fracture" value="yes"><label for="recent_fracture_y" class="choice">Yes</label>
+              <input id="recent_fracture_n" type="radio" name="recent_fracture" value="no"><label for="recent_fracture_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">Have you notified any other service about this fall?</span>
+            <div class="yn">
+              <input id="notified_service_y" type="radio" name="notified_service" value="yes"><label for="notified_service_y" class="choice">Yes</label>
+              <input id="notified_service_n" type="radio" name="notified_service" value="no"><label for="notified_service_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">History of Stroke, Parkinson’s, Dementia or other LTC?</span>
+            <div class="yn">
+              <input id="ltc_y" type="radio" name="ltc" value="yes"><label for="ltc_y" class="choice">Yes</label>
+              <input id="ltc_n" type="radio" name="ltc" value="no"><label for="ltc_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">Indication of blackout / LOC during this fall?</span>
+            <div class="yn">
+              <input id="blackout_y" type="radio" name="blackout" value="yes"><label for="blackout_y" class="choice">Yes</label>
+              <input id="blackout_n" type="radio" name="blackout" value="no"><label for="blackout_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">Fear of falling?</span>
+            <div class="yn">
+              <input id="fear_y" type="radio" name="fear" value="yes"><label for="fear_y" class="choice">Yes</label>
+              <input id="fear_n" type="radio" name="fear" value="no"><label for="fear_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">Recent hospital/A&E admissions for falls?</span>
+            <div class="yn">
+              <input id="recent_admission_y" type="radio" name="recent_admission" value="yes"><label for="recent_admission_y" class="choice">Yes</label>
+              <input id="recent_admission_n" type="radio" name="recent_admission" value="no"><label for="recent_admission_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">Careline / pendant in place?</span>
+            <div class="yn">
+              <input id="careline_y" type="radio" name="careline" value="yes"><label for="careline_y" class="choice">Yes</label>
+              <input id="careline_n" type="radio" name="careline" value="no"><label for="careline_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">Is the patient housebound?</span>
+            <div class="yn">
+              <input id="housebound_y" type="radio" name="housebound" value="yes"><label for="housebound_y" class="choice">Yes</label>
+              <input id="housebound_n" type="radio" name="housebound" value="no"><label for="housebound_n" class="choice">No</label>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <label>Last fall date<input type="date" name="last_fall_date" /></label>
+          <label>Where did the fall occur?<input type="text" name="fall_where" placeholder="e.g. lounge, garden path" /></label>
+        </div>
+        <div class="row">
+          <label>Service notified (if any)<input type="text" name="service_name" placeholder="e.g. CAL / ECAT / GP" /></label>
+          <label>Chest pain details<textarea name="chest_pain_details" placeholder="Date, duration, type"></textarea></label>
+        </div>
+      </div>
+
+      <!-- Decision banners (sticky, above Self‑Care) -->
+      <div class="card" id="statusCard" aria-live="polite" aria-atomic="true">
+        <div id="clinicalBanner" class="banner">Clinical status will appear here…</div>
+        <div id="liftingBanner" class="banner" style="margin-top:6px">Lifting status will appear here…</div>
+      </div>
+        <div id="liftingBanner" class="banner hidden"></div>
+      </div>
+
+      <!-- Self‑Care Checklist -->
+      <div class="card">
+        <h3>Self‑Care Checklist</h3>
+        <div class="section" id="selfCareChecks">
+          <div class="q"><span class="title">Ensure the patient does not need medical attention.</span>
+            <div class="yn">
+              <input id="sc_medical_y" type="radio" name="sc_medical" value="yes"><label for="sc_medical_y" class="choice">Yes</label>
+              <input id="sc_medical_n" type="radio" name="sc_medical" value="no"><label for="sc_medical_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">Ensure the patient is not a vulnerable person.</span>
+            <div class="yn">
+              <input id="sc_vulnerable_y" type="radio" name="sc_vulnerable" value="yes"><label for="sc_vulnerable_y" class="choice">Yes</label>
+              <input id="sc_vulnerable_n" type="radio" name="sc_vulnerable" value="no"><label for="sc_vulnerable_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">Safeguarding concerns acted upon appropriately.</span>
+            <div class="yn">
+              <input id="sc_sg_y" type="radio" name="sc_sg" value="yes"><label for="sc_sg_y" class="choice">Yes</label>
+              <input id="sc_sg_n" type="radio" name="sc_sg" value="no"><label for="sc_sg_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">No urgent social concerns.</span>
+            <div class="yn">
+              <input id="sc_social_y" type="radio" name="sc_social" value="yes"><label for="sc_social_y" class="choice">Yes</label>
+              <input id="sc_social_n" type="radio" name="sc_social" value="no"><label for="sc_social_n" class="choice">No</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Safeguarding / Social -->
+      <div class="card">
+        <h3>Safeguarding / Social</h3>
+        <div class="section" id="safeguardingChecks">
+          <div class="q"><span class="title">Any signs of abuse or neglect?</span>
+            <div class="yn">
+              <input id="sg_abuse_y" type="radio" name="sg_abuse" value="yes"><label for="sg_abuse_y" class="choice">Yes</label>
+              <input id="sg_abuse_n" type="radio" name="sg_abuse" value="no"><label for="sg_abuse_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">Does the patient require social support?</span>
+            <div class="yn">
+              <input id="sg_support_y" type="radio" name="sg_support" value="yes"><label for="sg_support_y" class="choice">Yes</label>
+              <input id="sg_support_n" type="radio" name="sg_support" value="no"><label for="sg_support_n" class="choice">No</label>
+            </div>
+          </div>
+          <div class="q"><span class="title">Any safeguarding or social concerns?</span>
+            <div class="yn">
+              <input id="sg_concerns_y" type="radio" name="sg_concerns" value="yes"><label for="sg_concerns_y" class="choice">Yes</label>
+              <input id="sg_concerns_n" type="radio" name="sg_concerns" value="no"><label for="sg_concerns_n" class="choice">No</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CTA -->
+      <div class="cta">
+        <button type="button" class="btn muted" id="previewBtn">Preview</button>
+        <button type="button" class="btn primary" id="emailBtn">Email</button>
+      </div>
+    </form>
+
+    <!-- Preview container -->
+    <div id="preview" class="card" style="display:none"></div>
+
+    <!-- Quick test cases -->
+    <div class="card">
+      <strong>Quick test cases</strong>
+      <div class="row">
+        <button type="button" class="btn" id="tcSafe">Fill SAFE case</button>
+        <button type="button" class="btn" id="tcClinical">Fill CLINICAL RED</button>
+        <button type="button" class="btn" id="tcLifting">Fill LIFTING RED</button>
+      </div>
+      <div class="sub">Use these to verify banners & NEWS2 logic.</div>
+    </div>
+  </div>
+
+  <script>
+    // ===== Helpers =====
+    function getYN(key){ var el = document.querySelector('input[name="'+key+'"]:checked'); return el ? el.value : null; }
+    function setYN(key, val){ var el = document.querySelector('input[name="'+key+'"][value="'+val+'"]'); if(el){ el.checked = true; el.dispatchEvent(new Event('input', {bubbles:true})); } }
+
+    // ===== NEWS2 scoring =====
+    function scoreNEWS2(){
+      // Helper to safely read field values (prevents iOS Safari null errors)
+      function gvName(name){ var el=document.querySelector('[name="'+name+'"]'); return el?el.value:''; }
+      function pf(n){ var x=parseFloat(n); return isNaN(x)?NaN:x; }
+      var rr = pf(gvName('rr'));
+      var spo2 = pf(gvName('spo2'));
+      var sbp = pf(gvName('sbp'));
+      var pulse = pf(gvName('pulse'));
+      var temp = pf(gvName('temp'));
+      var cons = gvName('consciousness') || 'A';
+      var suppO2 = (gvName('supp_o2')==='yes');
+      var spo2Scale = gvName('spo2_scale') || '1';
+
+      function sResp(x){ if(isNaN(x)) return 0; if(x<=8) return 3; if(x<=11) return 1; if(x<=20) return 0; if(x<=24) return 2; return 3; }
+      function sTemp(x){ if(isNaN(x)) return 0; if(x<=35.0) return 3; if(x<=36.0) return 1; if(x<=38.0) return 0; if(x<=39.0) return 1; return 2; }
+      function sSBP(x){ if(isNaN(x)) return 0; if(x<=90) return 3; if(x<=100) return 2; if(x<=110) return 1; if(x<=219) return 0; return 3; }
+      function sPulse(x){ if(isNaN(x)) return 0; if(x<=40) return 3; if(x<=50) return 1; if(x<=90) return 0; if(x<=110) return 1; if(x<=130) return 2; return 3; }
+      function sAVPU(v){ return (v && v!=='A') ? 3 : 0; }
+      function sSpO2_scale1(sp){ if(isNaN(sp)) return 0; if(sp>=96) return 0; if(sp>=94) return 1; if(sp>=92) return 2; return 3; }
+      function sSpO2_scale2(sp){ if(isNaN(sp)) return 0; if(sp>=97) return 3; if(sp>=95) return 2; if(sp>=93) return 1; if(sp>=88) return 0; if(sp>=86) return 1; if(sp>=84) return 2; return 3; }
+
+      var rrS = sResp(rr);
+      var spo2S = (spo2Scale==='2') ? sSpO2_scale2(spo2) : sSpO2_scale1(spo2);
+      var o2S = suppO2 ? 2 : 0;
+      var sbpS = sSBP(sbp);
+      var pulseS = sPulse(pulse);
+      var tempS = sTemp(temp);
+      var avpuS = sAVPU(cons);
+
+      var total = rrS+spo2S+o2S+sbpS+pulseS+tempS+avpuS;
+      var any3 = (rrS===3)||(spo2S===3)||(o2S===3)||(sbpS===3)||(pulseS===3)||(tempS===3)||(avpuS===3);
+
+      var totalEl = document.querySelector('[name=news2]'); if(totalEl) totalEl.value = isNaN(total)?'':String(total);
+      var any3El = document.querySelector('[name=news2_any3]'); if(any3El) any3El.value = any3 ? 'YES' : 'NO';
+      var bd = document.getElementById('newsBreakdown'); if(bd) bd.textContent = 'Breakdown – RR:'+rrS+' SpO₂:'+spo2S+' O₂:'+o2S+' SBP:'+sbpS+' Pulse:'+pulseS+' Temp:'+tempS+' CNS:'+avpuS;
+
+      return { total: total, any3: any3 };
+    }
+
+    // ===== Decision logic (reads radios directly) =====
+    function computeDecision(){
+      var ns = scoreNEWS2();
+      var total = ns.total, any3 = ns.any3;
+
+      var clinicalRed=false;
+      var keysClinical = ['danger','alert','cat_bleed','airway','cspine','full_sentences','cyanosis','noisy_breath','sob','chest_pain','perfusion','dizzy','remember','loc','confusion','fast','head_injury','prolonged_pressure','limb_pain','move_limbs'];
+      for(var i=0;i<keysClinical.length;i++){
+        var k=keysClinical[i]; var v=getYN(k); if(v===null) continue;
+        var invert = (k==='alert' || k==='full_sentences' || k==='remember' || k==='move_limbs');
+        var concerning = invert ? (v==='no') : (v==='yes');
+        if(concerning){ clinicalRed=true; break; }
+      }
+      if(any3 || total>=7) clinicalRed=true;
+      var clinical=document.getElementById('clinicalBanner');
+      clinical.className='banner '+(clinicalRed?'stop':'safe');
+      clinical.textContent=clinicalRed?'Clinical Red Flag: STOP & Contact EOC':'No Clinical Red Flags';
+      clinical.style.display='block';
+
+      var liftingRed=false;
+      var keysLift=['cspine','limb_pain','move_limbs','recent_fracture','mobility_issues','head_injury','fast','loc','blackout','chest_pain'];
+      for(var j=0;j<keysLift.length;j++){
+        var k2=keysLift[j]; var v2=getYN(k2); if(v2===null) continue;
+        var invert2 = (k2==='move_limbs');
+        var concerning2 = invert2 ? (v2==='no') : (v2==='yes');
+        if(concerning2){ liftingRed=true; break; }
+      }
+      var lifting=document.getElementById('liftingBanner');
+      lifting.className='banner '+(liftingRed?'stop':'safe');
+      lifting.textContent=liftingRed?'Lifting Safety Red Flag: UNSAFE to lift':'Safe to lift (no lifting red flags)';
+      lifting.style.display='block';
+
+      return { clinicalRed: clinicalRed, liftingRed: liftingRed, total: total, any3: any3 };
+    }
+
+    // ===== Preview & Email =====
+    function listYN(keys, titles){
+      var out='';
+      for(var i=0;i<keys.length;i++){ var k=keys[i]; out += '  - '+(titles[i]||k)+' : '+(getYN(k)||'—').toUpperCase()+'\n'; }
+      return out;
+    }
+    function gv(sel){ var el=document.querySelector(sel); return el? el.value: ''; }
+    function buildPreview(){
+      var d = computeDecision();
+      var date = gv('[name=date]'); var time = gv('[name=time]'); var responder = gv('[name=responder_name]'); var cad = gv('[name=cad_id]');
+      var rr = gv('[name=rr]'); var spo2 = gv('[name=spo2]'); var spo2_scale = gv('[name=spo2_scale]')||'1'; var supp_o2 = gv('[name=supp_o2]')||'no'; var sbp = gv('[name=sbp]'); var pulse = gv('[name=pulse]'); var temp = gv('[name=temp]'); var cons = gv('[name=consciousness]');
+      var last_fall_date = gv('[name=last_fall_date]'); var fall_where = gv('[name=fall_where]'); var service_name = gv('[name=service_name]'); var chest_pain_details = gv('[name=chest_pain_details]');
+
+      var out='';
+      out += 'Date: '+date+'  Time: '+time+'\nResponder: '+responder+'  CAD: '+cad+'\n';
+      out += 'NEWS2 total: '+d.total+' (any 3: '+(d.any3?'YES':'NO')+')\n';
+      out += 'Observations: RR '+rr+'/min, SpO2 '+spo2+'% (Scale '+spo2_scale+(supp_o2==='yes'? ', O2:Yes':', O2:No')+'), SBP '+sbp+' mmHg, Pulse '+pulse+'/min, Temp '+temp+'°C, AVPU '+cons+'\n\n';
+
+      var keysClinicalTitles = [
+        '1. DANGER','2. RESPONSE (fully alert?)','3. Catastrophic bleeding','4a. Airway compromise','4b. C-spine symptoms','5a. Full sentences?','5b. Cyanosis','5c. Noisy breathing','5d. SOB/abnormal breathing','6a. Chest pain/palps','6b. Perfusion/skin colour','6c. Dizziness','7a. Remembers falling','7b. LOC','7c. New confusion','7d. FAST stroke','7e. Head injury','8a. Prolonged pressure','8b. Limb pain/deformity','8c. Move limbs without pain'
+      ];
+      var keysClinical = ['danger','alert','cat_bleed','airway','cspine','full_sentences','cyanosis','noisy_breath','sob','chest_pain','perfusion','dizzy','remember','loc','confusion','fast','head_injury','prolonged_pressure','limb_pain','move_limbs'];
+      out += 'Sections 1–8 (Primary Survey):\n'+listYN(keysClinical, keysClinicalTitles)+'\n';
+
+      var keysHistoryTitles = ['Mechanical fall','Reason known','Lives alone','Last fall known','Recent chest pain (2w)','≥2 falls in 6m','Polypharmacy (≥4 meds)','AMT overall result','Mobility/balance issues','Recent fracture','Notified other service','Stroke/Parkinson’s/Dementia/LTC','Blackout/LOC','Fear of falling','Recent admissions for falls','Careline/pendant in place','Housebound'];
+      var keysHistory = ['mechanical','reason_known','lives_alone','last_fall_known','recent_chest_pain','two_plus_falls','polypharm','amt_result','mobility_issues','recent_fracture','notified_service','ltc','blackout','fear','recent_admission','careline','housebound'];
+      out += 'History & Risks:\n'+listYN(keysHistory, keysHistoryTitles);
+      out += '  - Last fall date: '+last_fall_date+'\n  - Where did the fall occur: '+fall_where+'\n  - Service notified: '+service_name+'\n  - Chest pain details: '+chest_pain_details+'\n\n';
+
+      var keysSelfTitles = ['No medical attention needed','Not vulnerable','Safeguarding acted on','No urgent social concerns'];
+      var keysSelf = ['sc_medical','sc_vulnerable','sc_sg','sc_social'];
+      out += 'Self‑Care Checklist:\n'+listYN(keysSelf, keysSelfTitles)+'\n\n';
+
+      var keysSGTitles = ['Abuse/neglect signs','Needs social support','Any safeguarding/social concerns'];
+      var keysSG = ['sg_abuse','sg_support','sg_concerns'];
+      out += 'Safeguarding / Social:\n'+listYN(keysSG, keysSGTitles)+'\n\n';
+
+      out += 'Decisions:\n  - Clinical: '+document.getElementById('clinicalBanner').textContent+'\n  - Lifting: '+document.getElementById('liftingBanner').textContent+'\n';
+      return out;
+    }
+
+    // ===== Events =====
+    document.addEventListener('input', function(){ computeDecision(); }, {passive:true});
+    document.addEventListener('change', function(){ computeDecision(); }, {passive:true});
+    // iOS Safari sometimes prefers touchstart to kick JS
+    document.addEventListener('touchstart', function(){ computeDecision(); }, {passive:true}); });
+    document.addEventListener('change', function(){ computeDecision(); });
+
+    document.getElementById('previewBtn').addEventListener('click', function(){
+      var pre=document.getElementById('preview');
+      pre.style.display='block';
+      pre.innerHTML = '<pre>'+buildPreview()+'</pre>';
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    });
+
+    document.getElementById('emailBtn').addEventListener('click', function(){
+      var subject=encodeURIComponent('CFR Falls – Submission');
+      var body=encodeURIComponent(buildPreview());
+      var to=prompt('Enter recipient email(s):','');
+      if(!to) return;
+      window.location.href='mailto:'+encodeURIComponent(to)+'?subject='+subject+'&body='+body;
+    });
+
+    // ===== Test cases =====
+    function clearForm(){
+      document.querySelectorAll('input[type=radio]').forEach(function(r){ r.checked=false; });
+      document.querySelectorAll('input[type=number],input[type=text],input[type=date],input[type=time],textarea').forEach(function(el){ el.value=''; });
+      document.querySelector('[name=supp_o2]').value='no';
+      document.querySelector('[name=spo2_scale]').value='1';
+      document.querySelector('[name=consciousness]').value='A';
+      computeDecision();
+    }
+
+    document.getElementById('tcSafe').addEventListener('click', function(){
+      clearForm();
+      setYN('alert','yes'); setYN('full_sentences','yes'); setYN('remember','yes'); setYN('move_limbs','yes');
+      ['danger','cat_bleed','airway','cspine','cyanosis','noisy_breath','sob','chest_pain','perfusion','dizzy','loc','confusion','fast','head_injury','prolonged_pressure','limb_pain'].forEach(function(k){ setYN(k,'no'); });
+      setYN('mobility_issues','no'); setYN('recent_fracture','no'); setYN('blackout','no'); setYN('amt_result','pass');
+      document.querySelector('[name=rr]').value=16; document.querySelector('[name=spo2]').value=98; document.querySelector('[name=sbp]').value=128; document.querySelector('[name=pulse]').value=78; document.querySelector('[name=temp]').value=36.8; document.querySelector('[name=consciousness]').value='A';
+      computeDecision();
+    });
+
+    document.getElementById('tcClinical').addEventListener('click', function(){
+      clearForm();
+      setYN('cat_bleed','yes'); setYN('airway','yes');
+      document.querySelector('[name=rr]').value=30; document.querySelector('[name=spo2]').value=90; document.querySelector('[name=supp_o2]').value='yes'; document.querySelector('[name=spo2_scale]').value='1';
+      document.querySelector('[name=sbp]').value=85; document.querySelector('[name=pulse]').value=140; document.querySelector('[name=temp]').value=39.5; document.querySelector('[name=consciousness]').value='V';
+      computeDecision();
+    });
+
+    document.getElementById('tcLifting').addEventListener('click', function(){
+      clearForm();
+      setYN('limb_pain','yes'); setYN('move_limbs','no'); setYN('recent_fracture','yes');
+      document.querySelector('[name=rr]').value=18; document.querySelector('[name=spo2]').value=97; document.querySelector('[name=sbp]').value=130; document.querySelector('[name=pulse]').value=82; document.querySelector('[name=temp]').value=36.7; document.querySelector('[name=consciousness]').value='A';
+      computeDecision();
+    });
+
+    // ===== Make banners appear on iPhone even on first paint
+    function __bootDecisions(){ try{ computeDecision(); }catch(e){ /* keep banners visible with defaults */ } }
+    document.addEventListener('readystatechange', function(){ if(document.readyState==='interactive'){ __bootDecisions(); }});
+    document.addEventListener('DOMContentLoaded', __bootDecisions);
+    window.addEventListener('load', function(){ setTimeout(__bootDecisions, 0); setTimeout(__bootDecisions, 300); });
+    window.addEventListener('pageshow', __bootDecisions);
+  
